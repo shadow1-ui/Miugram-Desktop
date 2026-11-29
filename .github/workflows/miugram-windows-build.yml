@@ -1,0 +1,76 @@
+name: Windows compile and startup smoke test (not a release)
+
+on:
+  push:
+    branches: ['miugram/bootstrap']
+    paths:
+      - '.github/workflows/miugram-windows-build.yml'
+      - 'CMakeLists.txt'
+      - 'Telegram/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-debug-latest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows-debug:
+    name: Compile upstream-derived Windows debug build (not a release)
+    runs-on: windows-2022
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          path: TBuild/tdesktop
+      - name: Prepare directories
+        run: |
+          if not exist "%GITHUB_WORKSPACE%\TBuild\Libraries" mkdir "%GITHUB_WORKSPACE%\TBuild\Libraries"
+          echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
+          echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Set up Visual C++ tools
+        uses: Eden-CI/msvc-dev-cmd@1bd71f95d6f3d1b2b3395b335cc63bcdc90cf223
+        with:
+          arch: x64
+          sdk: 10.0.26100.0
+          toolset: '14.44'
+      - name: Build third-party libraries
+        run: call "%TBUILD%\tdesktop\Telegram\build\prepare\win.bat" skip-release silent
+      - name: Configure and compile
+        env:
+          MIUGRAM_TELEGRAM_API_ID: ${{ secrets.MIUGRAM_TELEGRAM_API_ID }}
+          MIUGRAM_TELEGRAM_API_HASH: ${{ secrets.MIUGRAM_TELEGRAM_API_HASH }}
+        run: |
+          if not defined MIUGRAM_TELEGRAM_API_ID exit /b 1
+          if not defined MIUGRAM_TELEGRAM_API_HASH exit /b 1
+          cd /d "%TBUILD%\tdesktop\Telegram"
+          call configure.bat x64 -D TDESKTOP_API_ID=%MIUGRAM_TELEGRAM_API_ID% -D TDESKTOP_API_HASH=%MIUGRAM_TELEGRAM_API_HASH% -D CMAKE_CONFIGURATION_TYPES=Debug -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON
+          if errorlevel 1 exit /b 1
+          cmake --build ..\out --config Debug --parallel 2
+      - name: Launch Windows debug build in a clean directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem "$env:TBUILD\tdesktop\out" -Filter 'Telegram.exe' -Recurse -File | Select-Object -First 1
+          if (-not $exe) { throw 'Telegram.exe was not found in the build output' }
+          $workdir = Join-Path $env:RUNNER_TEMP 'miugram-smoke'
+          New-Item -ItemType Directory -Force -Path $workdir | Out-Null
+          $process = Start-Process -FilePath $exe.FullName -ArgumentList @('-many', '-workdir', ('"' + $workdir + '"')) -PassThru
+          try {
+            Start-Sleep -Seconds 20
+            $process.Refresh()
+            if ($process.HasExited) { throw "Application exited during startup (exit code $($process.ExitCode))" }
+            Write-Output 'Startup smoke test passed. Login, feature behavior, packaging and release signing remain unverified.'
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+          }
+      # No artifact is published: this is not a tested release.
