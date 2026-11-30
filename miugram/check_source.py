@@ -10,4 +10,53 @@ for image in images:
     assert header[:8] == b'\x89PNG\r\n\x1a\n', image
     width, height = struct.unpack('>II', header[16:24])
     assert width > 0 and height > 0, image
-print('Reference images and applicable XML resources: OK (this is not a build).')
+# The bundled theme preserves upstream palette roles and is reproducible.
+import re, subprocess, sys, tempfile, zipfile
+base = root / 'Telegram/Resources/night.tdesktop-theme'
+theme = root / 'Telegram/Resources/miugram.tdesktop-theme'
+with zipfile.ZipFile(base) as original, zipfile.ZipFile(theme) as candidate:
+    assert candidate.testzip() is None
+    assert set(candidate.namelist()) == {'colors.tdesktop-theme', 'background.png'}
+    baseline = original.read('colors.tdesktop-theme').decode('utf-8')
+    body = candidate.read('colors.tdesktop-theme').decode('utf-8')
+    background = candidate.read('background.png')
+    assert background.startswith(b'\x89PNG\r\n\x1a\n')
+entries = re.findall(r'(?m)^(\w+):\s*(\S+);', body)
+original_entries = re.findall(r'(?m)^(\w+):\s*(\S+);', baseline)
+assert [k for k, _ in entries] == [k for k, _ in original_entries]
+values = dict(entries)
+assert len(values) == len(entries) >= 400
+for name, value in entries:
+    assert re.fullmatch(r'#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|\w+', value), (name, value)
+def resolve(name, seen=()):
+    assert name not in seen, ('palette reference cycle', name)
+    value = values[name]
+    if value.startswith('#'):
+        return value
+    assert value in values, (name, value)
+    return resolve(value, seen + (name,))
+def lum(value):
+    rgb = [int(value[i:i+2], 16) / 255 for i in (1,3,5)]
+    linear = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in rgb]
+    return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2]
+for fg, bg in (
+    ('windowFg','windowBg'), ('windowSubTextFg','windowBg'),
+    ('activeButtonFg','activeButtonBg'), ('dialogsNameFg','dialogsBg'),
+    ('dialogsTextFg','dialogsBg'), ('dialogsUnreadFg','dialogsUnreadBg'),
+    ('historyTextInFg','msgInBg'), ('historyTextOutFg','msgOutBg'),
+    ('msgInDateFg','msgInBg'), ('msgOutDateFg','msgOutBg'),
+    ('historyLinkInFg','msgInBg'), ('historyLinkOutFg','msgOutBg'),
+    *(( 'historyPeerUserpicFg', f'historyPeer{i}UserpicBg') for i in range(1,9)),
+):
+    a, b = resolve(fg), resolve(bg)
+    assert len(a) == len(b) == 7, (fg, bg, 'test requires opaque colors')
+    a, b = lum(a), lum(b)
+    contrast = (max(a,b) + .05) / (min(a,b) + .05)
+    assert contrast >= 4.5, (fg, bg, contrast)
+qrc = ET.parse(root / 'Telegram/Resources/qrc/telegram/telegram.qrc')
+assert any(n.get('alias') == 'miugram.tdesktop-theme' for n in qrc.iter('file'))
+with tempfile.TemporaryDirectory() as tmp:
+    result = Path(tmp) / 'theme.zip'
+    subprocess.run([sys.executable, str(root / 'miugram/tools/generate_desktop_theme.py'), str(result)], check=True, stdout=subprocess.DEVNULL)
+    assert result.read_bytes() == theme.read_bytes(), 'Generate and commit the latest theme asset'
+print('Reference images, bundled theme roles, and basic contrast: OK (this is not a build).')

@@ -1097,7 +1097,7 @@ void InitialLoadTheme() {
 }
 
 bool ApplyDefaultNightMode() {
-	const auto NightByDefault = Platform::IsMacStoreBuild();
+	const auto NightByDefault = Platform::IsMacStoreBuild() || Platform::IsWindows();
 	if (!NightByDefault
 		|| Window::Theme::IsNightMode()
 		|| _themeKeyDay
@@ -1106,7 +1106,11 @@ bool ApplyDefaultNightMode() {
 		return false;
 	}
 	Core::App().startSettingsAndBackground();
-	Window::Theme::ToggleNightMode();
+	if (Platform::IsWindows()) {
+		Window::Theme::ToggleNightMode(u":/gui/miugram.tdesktop-theme"_q);
+	} else {
+		Window::Theme::ToggleNightMode();
+	}
 	Window::Theme::KeepApplied();
 	return true;
 }

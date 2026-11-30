@@ -36,7 +36,7 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
-IDI_ICON1               ICON                    "..\\art\\icon256.ico"
+IDI_ICON1               ICON                    "..\\art\\miugram\\01-cat-plane-default.ico"
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -61,10 +61,10 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "Telegram FZ-LLC"
-            VALUE "FileDescription", "Telegram Desktop"
+            VALUE "FileDescription", "Miugram - unofficial Telegram client"
             VALUE "FileVersion", "6.1.1.0"
             VALUE "LegalCopyright", "Copyright (C) 2014-2025"
-            VALUE "ProductName", "Telegram Desktop"
+            VALUE "ProductName", "Miugram"
             VALUE "ProductVersion", "6.1.1.0"
         END
     END

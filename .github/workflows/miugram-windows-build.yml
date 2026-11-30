@@ -70,7 +70,40 @@ jobs:
             $process.Refresh()
             if ($process.HasExited) { throw "Application exited during startup (exit code $($process.ExitCode))" }
             Write-Output 'Startup smoke test passed. Login, feature behavior, packaging and release signing remain unverified.'
+            try {
+              Add-Type -AssemblyName System.Drawing
+              Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class MiugramWindowCapture {
+            [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
+            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+          }
+          '@
+              $process.Refresh()
+              $handle = $process.MainWindowHandle
+              $rect = New-Object MiugramWindowCapture+Rect
+              if ($handle -eq [IntPtr]::Zero -or -not [MiugramWindowCapture]::GetWindowRect($handle, [ref]$rect)) { throw 'No visible window handle available' }
+              $width = $rect.Right - $rect.Left; $height = $rect.Bottom - $rect.Top
+              if ($width -lt 200 -or $height -lt 200 -or $width -gt 5000 -or $height -gt 5000) { throw 'Unexpected window dimensions' }
+              $bitmap = New-Object System.Drawing.Bitmap($width, $height)
+              $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+              $dc = $graphics.GetHdc()
+              try { $ok = [MiugramWindowCapture]::PrintWindow($handle, $dc, 2) } finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
+              if (-not $ok) { $bitmap.Dispose(); throw 'Window capture failed' }
+              $bitmap.Save((Join-Path $env:RUNNER_TEMP 'miugram-windows-startup.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+              $bitmap.Dispose()
+            } catch { Write-Warning "Optional screenshot unavailable: $_" }
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
           }
-      # No artifact is published: this is not a tested release.
+      - name: Upload optional clean-start screenshot (not a release)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: miugram-windows-startup-preview-not-a-release
+          path: ${{ runner.temp }}/miugram-windows-startup.png
+          if-no-files-found: warn
+          retention-days: 7
+      # No binary artifact is published: this is not a tested release.

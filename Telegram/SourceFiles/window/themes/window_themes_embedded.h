@@ -19,6 +19,7 @@ enum class EmbeddedType {
 	Default,
 	Night,
 	NightGreen,
+	Miugram, // Append to preserve serialized values of upstream themes.
 };
 
 struct EmbeddedScheme {

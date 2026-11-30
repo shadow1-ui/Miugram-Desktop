@@ -18,7 +18,7 @@ namespace Window {
 namespace Theme {
 namespace {
 
-constexpr auto kMaxAccentColors = 3;
+constexpr auto kMaxAccentColors = 5;
 constexpr auto kDayBaseFile = ":/gui/day-custom-base.tdesktop-theme"_cs;
 constexpr auto kNightBaseFile = ":/gui/night-custom-base.tdesktop-theme"_cs;
 
@@ -145,6 +145,12 @@ style::colorizer ColorizerFrom(
 		} };
 		result.lightnessMin = 64;
 		break;
+	case EmbeddedType::Miugram:
+		result.keepContrast = base::flat_map<QLatin1String, Pair>{ {
+			{ qstr("activeButtonFg"), Pair{ cColor("d8abb7"), cColor("212027") } },
+		} };
+		result.lightnessMin = 64;
+		break;
 	case EmbeddedType::NightGreen:
 		result.keepContrast = base::flat_map<QLatin1String, Pair>{ {
 			//{ qstr("windowFgActive"), Pair{ cColor("3fc1b0"), cColor("282e33") } }, // windowBgActive, windowBg
@@ -251,6 +257,17 @@ std::vector<EmbeddedScheme> EmbeddedThemes() {
 			qColor("5288c1")
 		},
 		EmbeddedScheme{
+			EmbeddedType::Miugram,
+			qColor("18171d"),
+			qColor("57404d"),
+			qColor("302e35"),
+			qColor("b6abb1"),
+			qColor("d8abb7"),
+			rpl::single(u"Miugram"_q),
+			":/gui/miugram.tdesktop-theme",
+			qColor("d8abb7")
+		},
+		EmbeddedScheme{
 			EmbeddedType::NightGreen,
 			qColor("485761"),
 			qColor("6b808d"),
@@ -301,6 +318,15 @@ std::vector<QColor> DefaultAccentColors(EmbeddedType type) {
 			qColor("ab5149"),
 			qColor("697b97"),
 			qColor("9b834b"),
+		};
+	case EmbeddedType::Miugram:
+		return {
+			qColor("d8abb7"),
+			qColor("c58e9f"),
+			qColor("a989b4"),
+			qColor("9baca2"),
+			qColor("9caeb6"),
+			qColor("c1a18a"),
 		};
 	case EmbeddedType::NightGreen:
 		return {
@@ -401,6 +427,7 @@ bool AccentColors::setFromSerialized(const QByteArray &serialized) {
 		case EmbeddedType::DayBlue:
 		case EmbeddedType::Night:
 		case EmbeddedType::NightGreen:
+		case EmbeddedType::Miugram:
 			data.emplace(uncheckedType, color);
 			break;
 		default:

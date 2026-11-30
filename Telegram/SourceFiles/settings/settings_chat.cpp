@@ -1631,31 +1631,39 @@ void SetupDefaultThemes(
 	}
 	block->resize(block->width(), buttons[0]->height());
 	block->widthValue(
-	) | rpl::start_with_next([buttons = std::move(buttons)](int width) {
+	) | rpl::start_with_next([block, buttons = std::move(buttons)](int width) {
 		Expects(!buttons.empty());
 
 		const auto padding = st::settingsButtonNoIcon.padding;
 		width -= padding.left() + padding.right();
 		const auto desired = st::settingsThemePreviewSize.width();
 		const auto count = int(buttons.size());
-		const auto skips = count - 1;
 		const auto minSkip = st::settingsThemeMinSkip;
-		const auto single = [&] {
-			if (width >= skips * minSkip + count * desired) {
-				return desired;
-			}
-			return (width - skips * minSkip) / count;
-		}();
+		// Keep the preview readable on narrower windows instead of squeezing
+		// five full-size thumbnails into one row.
+		const auto columns = (width >= (count - 1) * minSkip + count * desired)
+			? count : std::min(3, count);
+		const auto gaps = columns - 1;
+		const auto single = std::min(desired, (width - gaps * minSkip) / columns);
 		if (single <= 0) {
 			return;
 		}
-		const auto fullSkips = width - count * single;
-		const auto skip = fullSkips / float64(skips);
-		auto left = padding.left() + 0.;
+		auto rowHeight = 0;
 		for (const auto button : buttons) {
 			button->resizeToWidth(single);
-			button->moveToLeft(int(base::SafeRound(left)), 0);
-			left += button->width() + skip;
+			rowHeight = std::max(rowHeight, button->height());
+		}
+		const auto skip = gaps ? (width - columns * single) / float64(gaps) : 0.;
+		for (auto i = 0; i != count; ++i) {
+			const auto column = i % columns;
+			const auto row = i / columns;
+			const auto left = padding.left() + column * (single + skip);
+			buttons[i]->moveToLeft(int(base::SafeRound(left)), row * (rowHeight + minSkip));
+		}
+		const auto rows = (count + columns - 1) / columns;
+		const auto height = rows * rowHeight + (rows - 1) * minSkip;
+		if (block->height() != height) {
+			block->resize(block->width(), height);
 		}
 	}, block->lifetime());
 
