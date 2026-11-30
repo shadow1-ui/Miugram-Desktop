@@ -1476,8 +1476,32 @@ object_ptr<Ui::RpWidget> DetailsFiller::setupInfo() {
 			QString());
 		usernameLine.text->overrideLinkClickHandler(callback);
 		usernameLine.subtext->overrideLinkClickHandler(callback);
-		usernameLine.text->setContextMenuHook(lnkHook);
-		usernameLine.subtext->setContextMenuHook(lnkHook);
+		// Preserve Telegram's username, link and share actions; add the numeric
+		// user ID separately rather than presenting it as a universal link.
+		const auto userId = QString::number(peerToUser(user->id).bare);
+		const auto userLinkHook = [=](Ui::FlatLabel::ContextMenuRequest request) {
+			lnkHook(request);
+			if (!request.link || !weak.get()) {
+				return;
+			}
+			const auto url = request.link->url();
+			if (!url.startsWith(u"https://"_q)
+				&& !url.startsWith(u"internal:collectible_username/"_q)
+				&& !url.startsWith(u"internal:username_link/"_q)
+				&& !url.startsWith(u"internal:username_regular/"_q)) {
+				return;
+			}
+			request.menu->addAction(
+				tr::lng_mediaview_copy(tr::now) + u" ID"_q,
+				[=] {
+					TextUtilities::SetClipboardText({ userId });
+					if (const auto strong = weak.get()) {
+						strong->showToast(tr::lng_text_copied(tr::now));
+					}
+				});
+		};
+		usernameLine.text->setContextMenuHook(userLinkHook);
+		usernameLine.subtext->setContextMenuHook(userLinkHook);
 
 		const auto qrButton = Ui::CreateChild<Ui::IconButton>(
 			usernameLine.text->parentWidget(),
