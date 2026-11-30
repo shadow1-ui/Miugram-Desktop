@@ -530,6 +530,44 @@ void SetupRows(
 	Ui::AddDividerText(container, tr::lng_settings_username_about());
 }
 
+// Values are for the active authenticated account only. The DC is a snapshot
+// of the current main connection when the information section is opened.
+void SetupMiugramAccountDetails(
+		not_null<Ui::VerticalLayout*> container,
+		not_null<Window::SessionController*> controller) {
+	const auto &session = controller->session();
+	const auto id = QString::number(session.userId().bare);
+	const auto dc = session.mainDcId();
+	const auto addCopyable = [&](const QString &label, const QString &value,
+			IconDescriptor &&icon) {
+		AddRow(
+			container,
+			rpl::single(label),
+			rpl::single(TextWithEntities{ value }),
+			tr::lng_mediaview_copy(tr::now),
+			[=] {
+				QGuiApplication::clipboard()->setText(value);
+				controller->showToast(tr::lng_text_copied(tr::now));
+			},
+			std::move(icon));
+	};
+
+	Ui::AddSkip(container);
+	addCopyable(u"Telegram ID"_q, id, { &st::menuIconProfile });
+	if (dc > 0) {
+		addCopyable(u"DC"_q, QString::number(dc), { &st::menuIconManage });
+	} else {
+		AddButtonWithLabel(
+			container,
+			rpl::single(u"DC"_q),
+			rpl::single(u"—"_q),
+			st::settingsButton,
+			{ &st::menuIconManage });
+	}
+	Ui::AddSkip(container);
+	Ui::AddDivider(container);
+}
+
 void SetupBio(
 		not_null<Ui::VerticalLayout*> container,
 		not_null<UserData*> self) {
@@ -1055,6 +1093,7 @@ void Information::setupContent(
 	SetupPhoto(content, controller, self);
 	SetupBio(content, self);
 	SetupRows(content, controller, self);
+	SetupMiugramAccountDetails(content, controller);
 	SetupPersonalChannel(content, controller, self);
 	SetupBirthday(content, controller, self);
 	SetupAccountsWrap(content, controller);
