@@ -34,5 +34,12 @@
   "unpin": "msg_unpin",
   "report": "msg_report",
   "select": "msg_select",
-  "remove": "msg_remove"
+  "remove": "msg_remove",
+  "saved_messages": "outline_saved_24",
+  "power_usage": "settings_power",
+  "faq": "settings_faq",
+  "phone": "msg_calls",
+  "links_profile": "msg_link2",
+  "profile": "settings_account",
+  "chat_bubble": "settings_chat"
 }
