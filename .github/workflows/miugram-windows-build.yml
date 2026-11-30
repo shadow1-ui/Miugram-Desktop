@@ -2,7 +2,7 @@ name: Windows compile and startup smoke test (not a release)
 
 on:
   push:
-    branches: ['miugram/bootstrap']
+    branches: ['miugram/bootstrap', 'miugram/feature/**']
     paths:
       - '.github/workflows/miugram-windows-build.yml'
       - 'CMakeLists.txt'
