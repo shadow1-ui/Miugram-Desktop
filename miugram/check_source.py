@@ -102,6 +102,9 @@ with tempfile.TemporaryDirectory() as tmp:
 version = (root / 'Telegram/SourceFiles/core/version.h').read_text()
 assert 'AppName = "Miugram"' in version and 'AppFile = "Miugram"' in version
 assert 'AppNameOld = "Miugram Legacy"' in version
+launcher = (root / 'Telegram/SourceFiles/core/launcher.cpp').read_text()
+assert 'setApplicationName(u"Miugram"_q)' in launcher
+assert 'u"TelegramForcePortable"_q' not in launcher
 windows_id = (root / 'Telegram/SourceFiles/platform/win/windows_app_user_model_id.cpp').read_text()
 assert 'Miugram.MiugramDesktop' in windows_id
 assert 'Telegram Desktop/Telegram.lnk' not in windows_id
