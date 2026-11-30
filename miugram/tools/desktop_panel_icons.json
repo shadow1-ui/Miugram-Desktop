@@ -94,5 +94,89 @@
     "input_video_pressed",
     40,
     28
+  ],
+  "info/info_add_member": [
+    "settings_invite",
+    32
+  ],
+  "info/info_back": [
+    "msg_arrow_back",
+    32
+  ],
+  "info/info_block": [
+    "msg_block",
+    32
+  ],
+  "info/info_close": [
+    "msg_close",
+    32
+  ],
+  "info/info_common_groups": [
+    "msg_groups",
+    32
+  ],
+  "info/info_delete": [
+    "msg_delete",
+    32
+  ],
+  "info/info_edit": [
+    "msg_edit",
+    32
+  ],
+  "info/info_information": [
+    "msg_info",
+    32
+  ],
+  "info/info_leave": [
+    "msg_leave",
+    32
+  ],
+  "info/info_media_delete": [
+    "msg_delete",
+    24
+  ],
+  "info/info_media_forward": [
+    "msg_share",
+    24
+  ],
+  "info/info_media_gif": [
+    "msg_gif",
+    32
+  ],
+  "info/info_media_link": [
+    "msg_link2",
+    32
+  ],
+  "info/info_media_photo": [
+    "msg_gallery",
+    32
+  ],
+  "info/info_media_saved": [
+    "outline_saved_24",
+    32
+  ],
+  "info/info_media_video": [
+    "msg_video",
+    32
+  ],
+  "info/info_members": [
+    "msg_groups",
+    32
+  ],
+  "info/info_notifications": [
+    "msg_unmute",
+    32
+  ],
+  "info/info_report": [
+    "msg_report",
+    32
+  ],
+  "info/info_search": [
+    "msg_search",
+    32
+  ],
+  "info/info_share": [
+    "msg_shareout",
+    32
   ]
 }
