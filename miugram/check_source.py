@@ -100,6 +100,14 @@ with tempfile.TemporaryDirectory() as tmp:
     result = Path(tmp) / 'theme.zip'
     subprocess.run([sys.executable, str(root / 'miugram/tools/generate_desktop_theme.py'), str(result)], check=True, stdout=subprocess.DEVNULL)
     assert result.read_bytes() == theme.read_bytes(), 'Generate and commit the latest theme asset'
+# Fresh installs choose Miugram before following the host system theme; existing
+# profiles return at the guard and are never forced to change their preference.
+localstorage = (root / 'Telegram/SourceFiles/storage/localstorage.cpp').read_text()
+start = localstorage.index('bool ApplyDefaultNightMode() {')
+end = localstorage.index('Window::Theme::Saved readThemeAfterSwitch()', start)
+initial_theme = localstorage[start:end]
+assert initial_theme.index('|| _themeKeyLegacy') < initial_theme.index('setSystemDarkModeEnabled(false)')
+assert initial_theme.index('setSystemDarkModeEnabled(false)') < initial_theme.index('ToggleNightMode(u":/gui/miugram.tdesktop-theme"_q)')
 # Guard against accidentally restoring upstream paths/handlers in the fork.
 version = (root / 'Telegram/SourceFiles/core/version.h').read_text()
 assert 'AppName = "Miugram"' in version and 'AppFile = "Miugram"' in version

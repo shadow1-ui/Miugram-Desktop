@@ -70,6 +70,7 @@ jobs:
             $process.Refresh()
             if ($process.HasExited) { throw "Application exited during startup (exit code $($process.ExitCode))" }
             Write-Output 'Startup smoke test passed. Login, feature behavior, packaging and release signing remain unverified.'
+            $captureAvailable = $false
             try {
               Add-Type -AssemblyName System.Drawing
               Add-Type @'
@@ -94,7 +95,20 @@ jobs:
               if (-not $ok) { $bitmap.Dispose(); throw 'Window capture failed' }
               $bitmap.Save((Join-Path $env:RUNNER_TEMP 'miugram-windows-startup.png'), [System.Drawing.Imaging.ImageFormat]::Png)
               $bitmap.Dispose()
+              $captureAvailable = $true
             } catch { Write-Warning "Optional screenshot unavailable: $_" }
+            if ($captureAvailable) {
+              $image = [System.Drawing.Bitmap]::FromFile((Join-Path $env:RUNNER_TEMP 'miugram-windows-startup.png'))
+              try {
+                foreach ($y in @([int]($image.Height * .3), [int]($image.Height * .7))) {
+                  $pixel = $image.GetPixel([int]($image.Width * .06), $y)
+                  if ([Math]::Abs([int]$pixel.R - 33) -gt 10 -or [Math]::Abs([int]$pixel.G - 32) -gt 10 -or [Math]::Abs([int]$pixel.B - 39) -gt 10) {
+                    throw "Fresh startup background is not Miugram graphite: $($pixel.R),$($pixel.G),$($pixel.B)"
+                  }
+                }
+                Write-Output 'Graphite welcome background verified in the startup capture.'
+              } finally { $image.Dispose() }
+            }
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
           }

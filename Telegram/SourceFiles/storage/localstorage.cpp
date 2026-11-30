@@ -1105,6 +1105,12 @@ bool ApplyDefaultNightMode() {
 		|| _themeKeyLegacy) {
 		return false;
 	}
+	if (Platform::IsWindows()) {
+		// A fresh Miugram install starts with its own theme. Otherwise the
+		// default system-theme setting blocks the switch on a light Windows host.
+		// Existing profiles return above and keep their chosen preferences.
+		Core::App().settings().setSystemDarkModeEnabled(false);
+	}
 	Core::App().startSettingsAndBackground();
 	if (Platform::IsWindows()) {
 		Window::Theme::ToggleNightMode(u":/gui/miugram.tdesktop-theme"_q);
