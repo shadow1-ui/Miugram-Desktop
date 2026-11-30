@@ -16,12 +16,12 @@ const mapping = require('./desktop_icon_map.json');
     }
   }
   const panels = require('./desktop_panel_icons.json');
-  for (const [name, [source, size]] of Object.entries(panels)) {
+  for (const [name, [source, size, glyphSize = 24]] of Object.entries(panels)) {
     const svg = fs.readFileSync(path.join(root, 'miugram/design-reference/icon-vectors', `${source}.svg`));
     for (const scale of [1, 2, 3]) {
       const suffix = scale === 1 ? '' : `@${scale}x`;
       const output = path.join(root, 'Telegram/Resources/icons', `${name}${suffix}.png`);
-      const glyph = await sharp(svg, { density: 72 * scale }).resize(24 * scale, 24 * scale).png().toBuffer();
+      const glyph = await sharp(svg, { density: 72 * scale }).resize(glyphSize * scale, glyphSize * scale).png().toBuffer();
       await sharp({ create: { width: size * scale, height: size * scale, channels: 3, background: '#000' } })
         .composite([{ input: glyph, gravity: 'centre' }]).removeAlpha().png().toFile(output);
     }

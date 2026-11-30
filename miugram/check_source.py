@@ -81,7 +81,9 @@ for name, vector in icon_map.items():
         assert data[25] == 2, (path, 'expected RGB mask')
 panel_icons = json.loads((root / 'miugram/tools/desktop_panel_icons.json').read_text())
 assert len(panel_icons) >= 19
-for name, (vector, size) in panel_icons.items():
+for name, definition in panel_icons.items():
+    vector, size = definition[:2]
+    assert len(definition) in (2, 3) and (len(definition) == 2 or 0 < definition[2] <= size)
     assert (root / 'miugram/design-reference/icon-vectors' / (vector + '.svg')).is_file()
     for scale in (1, 2, 3):
         suffix = '' if scale == 1 else f'@{scale}x'

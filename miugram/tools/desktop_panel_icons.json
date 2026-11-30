@@ -74,5 +74,25 @@
   "settings/saved_messages": [
     "outline_saved_24",
     24
+  ],
+  "chat/input_record": [
+    "input_mic",
+    40,
+    28
+  ],
+  "chat/input_record_filled": [
+    "input_mic_pressed",
+    40,
+    28
+  ],
+  "chat/input_video": [
+    "input_video",
+    40,
+    28
+  ],
+  "chat/input_video_filled": [
+    "input_video_pressed",
+    40,
+    28
   ]
 }
