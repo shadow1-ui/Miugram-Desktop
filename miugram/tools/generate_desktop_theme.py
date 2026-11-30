@@ -32,7 +32,7 @@ overrides = {
 'titleButtonBgActive':'242229','titleButtonBgActiveOver':'383039',
 'titleButtonFg':'b6abb1','titleButtonFgOver':'f3ecee','titleFg':'b6abb1','titleFgActive':'dfd5da',
 'introTitleFg':'f3ecee','introDescriptionFg':'c3b9be',
-'introCoverTopBg':'7b5969','introCoverBottomBg':'4f3c49',
+'introCoverTopBg':'212027','introCoverBottomBg':'212027',
 'introCoverIconsFg':'c99aa9','introCoverPlaneTrace':'a67c8c',
 'dialogsNameFg':'f3ecee','dialogsDateFg':'c3b9be','dialogsTextFg':'c3b9be',
 'dialogsTextFgService':'deb1bf','dialogsVerifiedIconBg':'d8abb7','dialogsVerifiedIconFg':'201a20',

@@ -442,34 +442,15 @@ void Step::paintCover(QPainter &p, int top) {
 				coverHeight * style::DevicePixelRatio()));
 	}
 
-	auto left = 0;
-	auto right = 0;
-	if (width() < st::introCoverMaxWidth) {
-		auto iconsMaxSkip = st::introCoverMaxWidth - st::introCoverLeft.width() - st::introCoverRight.width();
-		auto iconsSkip = st::introCoverIconsMinSkip + (iconsMaxSkip - st::introCoverIconsMinSkip) * (width() - st::introStepWidth) / (st::introCoverMaxWidth - st::introStepWidth);
-		auto outside = iconsSkip + st::introCoverLeft.width() + st::introCoverRight.width() - width();
-		left = -outside / 2;
-		right = -outside - left;
-	}
-	if (top < 0) {
-		auto shown = float64(coverHeight) / st::introCoverHeight;
-		auto leftShown = qRound(shown * (left + st::introCoverLeft.width()));
-		left = leftShown - st::introCoverLeft.width();
-		auto rightShown = qRound(shown * (right + st::introCoverRight.width()));
-		right = rightShown - st::introCoverRight.width();
-	}
-	st::introCoverLeft.paint(p, left, coverHeight - st::introCoverLeft.height(), width());
-	st::introCoverRight.paint(p, width() - right - st::introCoverRight.width(), coverHeight - st::introCoverRight.height(), width());
-
-	auto planeLeft = (width() - st::introCoverIcon.width()) / 2 - st::introCoverIconLeft;
-	auto planeTop = top + st::introCoverIconTop;
-	if (top < 0 && !_hasCover) {
-		auto deltaLeft = -qRound(float64(st::introPlaneWidth / st::introPlaneHeight) * top);
-//		auto deltaTop = top;
-		planeLeft += deltaLeft;
-	//	planeTop += top;
-	}
-	st::introCoverIcon.paint(p, planeLeft, planeTop, width());
+	// Keep the original cover transition and clipping, but use the supplied
+	// full-colour Miugram logo rather than tinting the Telegram plane.
+	p.save();
+	p.setClipRect(QRect(0, 0, width(), std::max(coverHeight, 0)), Qt::IntersectClip);
+	p.setRenderHint(QPainter::SmoothPixmapTransform);
+	static const auto logo = QImage(u":/gui/art/miugram/welcome.png"_q);
+	constexpr auto size = 144;
+	p.drawImage(QRect((width() - size) / 2, top + 32, size, size), logo);
+	p.restore();
 }
 
 int Step::contentLeft() const {

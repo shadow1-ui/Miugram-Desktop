@@ -53,8 +53,23 @@ for fg, bg in (
     a, b = lum(a), lum(b)
     contrast = (max(a,b) + .05) / (min(a,b) + .05)
     assert contrast >= 4.5, (fg, bg, contrast)
+# Check that the executable icon has all normal Windows icon sizes and the
+# welcome logo is bundled, without requiring Pillow in the source-only CI job.
+for path in sorted((root / 'Telegram/Resources/art/miugram').glob('0*.ico')):
+    with path.open('rb') as stream:
+        header = stream.read(6)
+        reserved, kind, count = struct.unpack('<HHH', header)
+        assert reserved == 0 and kind == 1 and count == 7, path
+        sizes = set()
+        for _ in range(count):
+            entry = stream.read(16)
+            assert len(entry) == 16, path
+            sizes.add((entry[0] or 256, entry[1] or 256))
+        assert sizes == {(s,s) for s in (16,24,32,48,64,128,256)}, path
+assert len(list((root / 'Telegram/Resources/art/miugram').glob('0*.ico'))) == 4
 qrc = ET.parse(root / 'Telegram/Resources/qrc/telegram/telegram.qrc')
 assert any(n.get('alias') == 'miugram.tdesktop-theme' for n in qrc.iter('file'))
+assert any(n.get('alias') == 'art/miugram/welcome.png' for n in qrc.iter('file'))
 with tempfile.TemporaryDirectory() as tmp:
     result = Path(tmp) / 'theme.zip'
     subprocess.run([sys.executable, str(root / 'miugram/tools/generate_desktop_theme.py'), str(result)], check=True, stdout=subprocess.DEVNULL)

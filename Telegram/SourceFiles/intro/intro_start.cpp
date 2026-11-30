@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "intro/intro_start.h"
 
 #include "lang/lang_keys.h"
+#include "lang/lang_instance.h"
 #include "intro/intro_qr.h"
 #include "intro/intro_phone.h"
 #include "ui/widgets/buttons.h"
@@ -24,8 +25,17 @@ StartWidget::StartWidget(
 	not_null<Data*> data)
 : Step(parent, account, data, true) {
 	setMouseTracking(true);
-	setTitleText(rpl::single(u"Telegram Desktop"_q));
-	setDescriptionText(tr::lng_intro_about());
+	setTitleText(rpl::single(u"Miugram"_q));
+	setDescriptionText((rpl::single(Lang::GetInstance().id())
+		| rpl::then(Lang::GetInstance().idChanges())
+		| rpl::map([](const QString &language) {
+			if (language.startsWith(u"ru"_q)) {
+				return u"Неофициальный клиент Telegram, созданный с заботой."_q;
+			} else if (language.startsWith(u"uk"_q)) {
+				return u"Неофіційний клієнт Telegram, створений з турботою."_q;
+			}
+			return u"An unofficial Telegram client, made with care."_q;
+		})));
 	show();
 }
 
