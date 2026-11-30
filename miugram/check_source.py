@@ -11,7 +11,7 @@ for image in images:
     width, height = struct.unpack('>II', header[16:24])
     assert width > 0 and height > 0, image
 # The bundled theme preserves upstream palette roles and is reproducible.
-import re, subprocess, sys, tempfile, zipfile
+import json, re, subprocess, sys, tempfile, zipfile
 base = root / 'Telegram/Resources/night.tdesktop-theme'
 theme = root / 'Telegram/Resources/miugram.tdesktop-theme'
 with zipfile.ZipFile(base) as original, zipfile.ZipFile(theme) as candidate:
@@ -67,6 +67,18 @@ for path in sorted((root / 'Telegram/Resources/art/miugram').glob('0*.ico')):
             sizes.add((entry[0] or 256, entry[1] or 256))
         assert sizes == {(s,s) for s in (16,24,32,48,64,128,256)}, path
 assert len(list((root / 'Telegram/Resources/art/miugram').glob('0*.ico'))) == 4
+icon_map = json.loads((root / 'miugram/tools/desktop_icon_map.json').read_text())
+assert len(icon_map) >= 30
+for name, vector in icon_map.items():
+    assert (root / 'miugram/design-reference/icon-vectors' / (vector + '.svg')).is_file()
+    for scale in (1, 2, 3):
+        suffix = '' if scale == 1 else f'@{scale}x'
+        path = root / 'Telegram/Resources/icons/menu' / (name + suffix + '.png')
+        with path.open('rb') as stream:
+            data = stream.read(26)
+        assert data[:8] == b'\x89PNG\r\n\x1a\n', path
+        assert struct.unpack('>II', data[16:24]) == (24 * scale, 24 * scale), path
+        assert data[25] == 2, (path, 'expected RGB mask')
 qrc = ET.parse(root / 'Telegram/Resources/qrc/telegram/telegram.qrc')
 assert any(n.get('alias') == 'miugram.tdesktop-theme' for n in qrc.iter('file'))
 assert any(n.get('alias') == 'art/miugram/welcome.png' for n in qrc.iter('file'))
