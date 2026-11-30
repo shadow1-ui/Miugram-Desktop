@@ -98,4 +98,15 @@ with tempfile.TemporaryDirectory() as tmp:
     result = Path(tmp) / 'theme.zip'
     subprocess.run([sys.executable, str(root / 'miugram/tools/generate_desktop_theme.py'), str(result)], check=True, stdout=subprocess.DEVNULL)
     assert result.read_bytes() == theme.read_bytes(), 'Generate and commit the latest theme asset'
-print('Reference images, bundled theme roles, and basic contrast: OK (this is not a build).')
+# Guard against accidentally restoring upstream paths/handlers in the fork.
+version = (root / 'Telegram/SourceFiles/core/version.h').read_text()
+assert 'AppName = "Miugram"' in version and 'AppFile = "Miugram"' in version
+assert 'AppNameOld = "Miugram Legacy"' in version
+windows_id = (root / 'Telegram/SourceFiles/platform/win/windows_app_user_model_id.cpp').read_text()
+assert 'Miugram.MiugramDesktop' in windows_id
+assert 'Telegram Desktop/Telegram.lnk' not in windows_id
+app = (root / 'Telegram/SourceFiles/core/application.cpp').read_text()
+auto = app.split('void Application::autoRegisterUrlScheme()', 1)[1].split('void Application::showAccount', 1)[0]
+assert 'Platform::IsWindows()' in auto and 'return;' in auto
+assert '.shortAppName = u"tdesktop"_q' not in app
+print('Reference images, icon masks, theme contrast and identity guards: OK (this is not a build).')
