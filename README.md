@@ -1,3 +1,11 @@
+# Miugram — unofficial Telegram client (work in progress)
+
+This repository is a Miugram fork of the open-source Telegram client, not an official Telegram application. Miugram is under development and is not a finished release. See [MIUGRAM.md](MIUGRAM.md) for the project status and Miugram-specific build information.
+
+The original upstream README is preserved below for attribution and reference. Its official Telegram branding, downloads and build instructions describe the upstream project, not a Miugram release.
+
+---
+
 # [Telegram Desktop][telegram_desktop] – Official Messenger
 
 This is the complete source code and the build instructions for the official [Telegram][telegram] messenger desktop client, based on the [Telegram API][telegram_api] and the [MTProto][telegram_proto] secure protocol.
