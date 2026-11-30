@@ -23,7 +23,7 @@ const mapping = require('./desktop_icon_map.json');
       const output = path.join(root, 'Telegram/Resources/icons', `${name}${suffix}.png`);
       const glyph = await sharp(svg, { density: 72 * scale }).resize(24 * scale, 24 * scale).png().toBuffer();
       await sharp({ create: { width: size * scale, height: size * scale, channels: 3, background: '#000' } })
-        .composite([{ input: glyph, gravity: 'centre' }]).png().toFile(output);
+        .composite([{ input: glyph, gravity: 'centre' }]).removeAlpha().png().toFile(output);
     }
   }
   console.log(`Generated ${Object.keys(mapping).length} menu and ${Object.keys(panels).length} panel icons at three scales.`);
