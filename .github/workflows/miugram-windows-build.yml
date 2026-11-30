@@ -98,6 +98,40 @@ jobs:
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
           }
+      - name: Verify default data and shortcut isolation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem "$env:TBUILD\tdesktop\out" -Filter 'Telegram.exe' -Recurse -File | Select-Object -First 1
+          if (-not $exe) { throw 'Test executable not found' }
+          $oldAppData = $env:APPDATA
+          $fake = Join-Path $env:RUNNER_TEMP 'miugram-isolation-appdata'
+          $telegram = Join-Path $fake 'Telegram Desktop\tdata'
+          $oldTelegram = Join-Path $fake 'Telegram Win (Unofficial)\tdata'
+          $menu = Join-Path $fake 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($dir in @($telegram, $oldTelegram, $menu)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+          foreach ($path in @((Join-Path $telegram 'sentinel'), (Join-Path $oldTelegram 'sentinel'), (Join-Path $menu 'Telegram.lnk'))) {
+            [IO.File]::WriteAllText($path, 'do-not-touch')
+          }
+          $env:APPDATA = $fake
+          $process = $null
+          try {
+            $process = Start-Process -FilePath $exe.FullName -ArgumentList '-many' -PassThru
+            Start-Sleep -Seconds 20
+            $process.Refresh()
+            if ($process.HasExited) { throw 'Application exited during isolation check' }
+            if (-not (Test-Path (Join-Path $fake 'Miugram\tdata'))) { throw 'Default Miugram data directory was not created' }
+            foreach ($path in @((Join-Path $telegram 'sentinel'), (Join-Path $oldTelegram 'sentinel'), (Join-Path $menu 'Telegram.lnk'))) {
+              if ([IO.File]::ReadAllText($path) -ne 'do-not-touch') { throw "Foreign data or shortcut modified: $path" }
+            }
+            foreach ($dir in @($telegram, $oldTelegram)) {
+              if (@(Get-ChildItem $dir -Force).Count -ne 1) { throw "Unexpected file in foreign profile: $dir" }
+            }
+            Write-Output 'Fresh default data location and Telegram sentinel isolation passed.'
+          } finally {
+            if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+            $env:APPDATA = $oldAppData
+          }
       - name: Upload optional clean-start screenshot (not a release)
         uses: actions/upload-artifact@v4
         if: always()
