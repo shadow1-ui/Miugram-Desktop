@@ -1,0 +1,78 @@
+{
+  "top_bar_search": [
+    "msg_search",
+    32
+  ],
+  "top_bar_call": [
+    "msg_calls",
+    32
+  ],
+  "chat/input_attach": [
+    "msg_input_attach2",
+    40
+  ],
+  "chat/input_edit": [
+    "msg_edit",
+    32
+  ],
+  "settings/account": [
+    "settings_account",
+    24
+  ],
+  "settings/chat": [
+    "settings_chat",
+    24
+  ],
+  "settings/lock": [
+    "settings_privacy",
+    24
+  ],
+  "settings/notifications": [
+    "settings_sounds",
+    24
+  ],
+  "settings/download": [
+    "settings_data",
+    24
+  ],
+  "settings/folders": [
+    "settings_folders",
+    24
+  ],
+  "settings/laptop": [
+    "settings_devices",
+    24
+  ],
+  "settings/battery": [
+    "settings_power",
+    24
+  ],
+  "settings/language": [
+    "settings_language",
+    24
+  ],
+  "settings/ask_question": [
+    "settings_ask",
+    24
+  ],
+  "settings/faq": [
+    "settings_faq",
+    24
+  ],
+  "settings/group": [
+    "settings_group",
+    24
+  ],
+  "settings/channel": [
+    "settings_channel",
+    24
+  ],
+  "settings/calls": [
+    "settings_calls",
+    24
+  ],
+  "settings/saved_messages": [
+    "outline_saved_24",
+    24
+  ]
+}
