@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   windows-debug:
-    name: Compile upstream-derived Windows debug build (not a release)
+    name: Compile experimental Windows x64 build (not a release)
     runs-on: windows-2022
     timeout-minutes: 360
     defaults:
@@ -44,7 +44,7 @@ jobs:
           sdk: 10.0.26100.0
           toolset: '14.44'
       - name: Build third-party libraries
-        run: call "%TBUILD%\tdesktop\Telegram\build\prepare\win.bat" skip-release silent
+        run: call "%TBUILD%\tdesktop\Telegram\build\prepare\win.bat" silent
       - name: Configure and compile
         env:
           MIUGRAM_TELEGRAM_API_ID: ${{ secrets.MIUGRAM_TELEGRAM_API_ID }}
@@ -53,16 +53,25 @@ jobs:
           if not defined MIUGRAM_TELEGRAM_API_ID exit /b 1
           if not defined MIUGRAM_TELEGRAM_API_HASH exit /b 1
           cd /d "%TBUILD%\tdesktop\Telegram"
-          call configure.bat x64 -D TDESKTOP_API_ID=%MIUGRAM_TELEGRAM_API_ID% -D TDESKTOP_API_HASH=%MIUGRAM_TELEGRAM_API_HASH% -D CMAKE_CONFIGURATION_TYPES=Debug -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON
+          call configure.bat x64 -D TDESKTOP_API_ID=%MIUGRAM_TELEGRAM_API_ID% -D TDESKTOP_API_HASH=%MIUGRAM_TELEGRAM_API_HASH% -D CMAKE_CONFIGURATION_TYPES=Release -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON
           if errorlevel 1 exit /b 1
-          cmake --build ..\out --config Debug --parallel 2
-      - name: Launch Windows debug build in a clean directory
+          cmake --build ..\out --config Release --parallel 2
+      - name: Launch Windows test build in a clean directory
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = Get-ChildItem "$env:TBUILD\tdesktop\out" -Filter 'Telegram.exe' -Recurse -File | Select-Object -First 1
           if (-not $exe) { throw 'Telegram.exe was not found in the build output' }
-          $workdir = Join-Path $env:RUNNER_TEMP 'miugram-smoke'
+          $stage = Join-Path $env:RUNNER_TEMP 'Miugram-Windows-TEST'
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item $exe.FullName (Join-Path $stage 'Telegram.exe')
+          Get-ChildItem $exe.DirectoryName -Filter '*.dll' -File | Copy-Item -Destination $stage
+          Copy-Item "$env:TBUILD\tdesktop\LICENSE" (Join-Path $stage 'LICENSE')
+          Write-Output 'Executable dependencies:'
+          & dumpbin /dependents (Join-Path $stage 'Telegram.exe')
+          if ($LASTEXITCODE -ne 0) { throw 'Could not inspect executable dependencies' }
+          $exe = Get-Item (Join-Path $stage 'Telegram.exe')
+          $workdir = Join-Path $env:RUNNER_TEMP 'miugram-smoke' 
           New-Item -ItemType Directory -Force -Path $workdir | Out-Null
           $process = Start-Process -FilePath $exe.FullName -ArgumentList @('-many', '-workdir', ('"' + $workdir + '"')) -PassThru
           try {
@@ -155,3 +164,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       # No binary artifact is published: this is not a tested release.
+
+      - name: Upload experimental Windows x64 build (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Miugram-Windows-x64-TEST
+          path: ${{ runner.temp }}/Miugram-Windows-TEST/
+          if-no-files-found: error
+          retention-days: 2
